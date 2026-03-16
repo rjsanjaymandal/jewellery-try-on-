@@ -1,0 +1,96 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    // Collection: users
+    // Document ID: {userId}
+    // Fields:
+    //   - uid: string (required, immutable)
+    //   - email: string (required)
+    //   - createdAt: timestamp (required)
+    //
+    // Collection: generations
+    // Document ID: {generationId}
+    // Fields:
+    //   - uid: string (required, immutable)
+    //   - personImage: string (required, base64/url)
+    //   - jewelryImage: string (required, base64/url)
+    //   - resultImage: string (required, base64/url)
+    //   - category: string (required)
+    //   - prompt: string (optional)
+    //   - createdAt: timestamp (required)
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.uid;
+    }
+
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) || request.resource.data.uid == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return !('uid' in request.resource.data) || request.resource.data.uid == resource.data.uid;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function isValidUser(data) {
+      return data.uid is string && data.uid.size() > 0 &&
+             data.email is string && data.email.size() > 0 &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidGeneration(data) {
+      return data.uid is string && data.uid.size() > 0 &&
+             data.personImage is string && data.personImage.size() > 0 &&
+             data.jewelryImage is string && data.jewelryImage.size() > 0 &&
+             data.resultImage is string && data.resultImage.size() > 0 &&
+             data.category is string && data.category.size() > 0 &&
+             data.createdAt is timestamp;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "rjsanjaymandal@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      // User can create their own profile on signup or anonymous login
+      allow create: if isOwner(userId) && isValidUser(request.resource.data);
+      // User can update their own profile
+      allow update: if (isOwner(userId) && isValidUser(request.resource.data) && uidNotModified()) || isAdmin();
+    }
+
+
+    match /generations/{generationId} {
+      allow read: if (isAuthenticated() && resource.data.uid == request.auth.uid) || isAdmin();
+      allow create: if isAuthenticated() && isValidGeneration(request.resource.data) && request.resource.data.uid == request.auth.uid;
+      allow delete: if (isAuthenticated() && resource.data.uid == request.auth.uid) || isAdmin();
+      // No updates allowed for generations to ensure history integrity
+      allow update: if false;
+    }
+
+  }
+}

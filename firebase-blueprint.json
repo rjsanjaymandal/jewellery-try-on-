@@ -1,0 +1,40 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "Stores user basic info.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID" },
+        "email": { "type": "string", "format": "email" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email"]
+    },
+    "Generation": {
+      "title": "Try-On Generation",
+      "description": "Stores details of a virtual try-on session.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Owner's UID" },
+        "personImage": { "type": "string", "description": "Base64 or URL of person photo" },
+        "jewelryImage": { "type": "string", "description": "Base64 or URL of jewelry photo" },
+        "resultImage": { "type": "string", "description": "Base64 or URL of generated result" },
+        "category": { "type": "string", "description": "Jewelry category selected" },
+        "prompt": { "type": "string", "description": "Final prompt used" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "personImage", "jewelryImage", "resultImage", "category", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile document"
+    },
+    "/generations/{generationId}": {
+      "schema": "Generation",
+      "description": "History of generations"
+    }
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "name": "Jewelry Virtual Try-On",
+  "description": "Visualize how jewelry looks on you using AI. Upload a person photo and a jewelry photo to see the magic.",
+  "requestFramePermissions": []
+}
